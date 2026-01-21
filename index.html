@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>San Cayetano - Cotizaciones en Tiempo Real</title>
+    <meta name="description" content="Cotizaciones actualizadas de USD, BRL y BRL•USD en Saltos del Guairá">
+    
+    <!-- PWA ESSENTIALS -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#000000">
+    
+    <!-- Para iOS -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <meta name="apple-mobile-web-app-title" content="Cotizaciones SC">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    
+    <!-- Para Android -->
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <style>
+        :root {
+            --primary-bg: #000000;
+            --secondary-bg: #0a0a0a;
+            --accent-color: #00d9ff;
+            --text-primary: #ffffff;
+            --text-secondary: #8a8a8a;
+            --border-color: #222222;
+            --card-bg: #111111;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --radius-md: 12px;
+            --radius-lg: 16px;
+            --transition: 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            min-height: 100vh;
+            line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* Contenedor principal */
+        .app-container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .app-header {
+            padding: 25px 0;
+            border-bottom: 1px solid var(--border-color);
+            margin-bottom: 25px;
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .logo-image {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            overflow: hidden;
+            border: 3px solid var(--accent-color);
+        }
+
+        .logo-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .logo-text {
+            flex: 1;
+        }
+
+        .brand-name {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        .brand-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            font-weight: 400;
+            margin-top: 4px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Status Bar */
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 12px 20px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--border-color);
+        }
+
+        .location-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .location-icon {
+            color: var(--accent-color);
+        }
+
+        .location-text {
+            font-size: 15px;
+            color: var(--text-secondary);
+            font-style: italic;
+        }
+
+        .last-update {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .update-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--success-color);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Tabla de cotizaciones */
+        .rates-container {
+            flex: 1;
+            margin-bottom: 30px;
+        }
+
+        .rates-header {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1.2fr;
+            gap: 20px;
+            padding: 18px 24px;
+            background: var(--card-bg);
+            border-radius: var(--radius-md) var(--radius-md) 0 0;
+            border: 1px solid var(--border-color);
+            border-bottom: none;
+            font-weight: 600;
+            font-size: 14px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+
+        .rate-row {
+            display: grid;
+            grid-template-columns: 2fr 1.2fr 1.2fr;
+            gap: 20px;
+            padding: 22px 24px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-top: none;
+            transition: var(--transition);
+        }
+
+        .rate-row:last-child {
+            border-radius: 0 0 var(--radius-md) var(--radius-md);
+        }
+
+        .rate-row:hover {
+            background: #1a1a1a;
+        }
+
+        /* Columna de moneda */
+        .currency-column {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .currency-flag {
+            width: 42px;
+            height: 28px;
+            border-radius: 4px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .currency-flag img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .currency-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .currency-code {
+            font-size: 20px;
+            font-weight: 600;
+        }
+
+        /* Valores */
+        .value-column {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .value-amount {
+            font-size: 24px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            margin-bottom: 4px;
+        }
+
+        .value-change {
+            font-size: 12px;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-weight: 500;
+            opacity: 0;
+        }
+
+        .value-change.up {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--success-color);
+            opacity: 1;
+        }
+
+        .value-change.down {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--danger-color);
+            opacity: 1;
+        }
+
+        /* Botón */
+        .actions-container {
+            margin: 40px 0;
+            display: flex;
+            justify-content: center;
+        }
+
+        .update-button {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 40px;
+            background: linear-gradient(135deg, var(--card-bg), #1a1a1a);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: var(--radius-lg);
+            font-size: 16px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            min-width: 260px;
+            justify-content: center;
+        }
+
+        .update-button:hover {
+            background: linear-gradient(135deg, #1a1a1a, #222222);
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
+        }
+
+        .update-button.updating i {
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* Footer */
+        .app-footer {
+            margin-top: auto;
+            padding: 25px 0;
+            border-top: 1px solid var(--border-color);
+            text-align: center;
+        }
+
+        .footer-text {
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .footer-text i {
+            color: var(--accent-color);
+            font-size: 12px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 16px;
+            }
+
+            .header-content {
+                gap: 15px;
+            }
+
+            .logo-image {
+                width: 60px;
+                height: 60px;
+            }
+
+            .brand-name {
+                font-size: 28px;
+            }
+
+            .brand-subtitle {
+                font-size: 13px;
+            }
+
+            .status-bar {
+                flex-direction: column;
+                gap: 10px;
+                align-items: flex-start;
+                padding: 16px;
+            }
+
+            .rates-header,
+            .rate-row {
+                grid-template-columns: 1.8fr 1.1fr 1.1fr;
+                gap: 15px;
+                padding: 18px 16px;
+            }
+
+            .currency-flag {
+                width: 36px;
+                height: 24px;
+            }
+
+            .currency-code {
+                font-size: 18px;
+            }
+
+            .value-amount {
+                font-size: 22px;
+            }
+
+            .update-button {
+                min-width: 100%;
+                max-width: 320px;
+                padding: 16px 32px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .app-container {
+                padding: 12px;
+            }
+
+            .header-content {
+                flex-direction: column;
+                text-align: center;
+                gap: 12px;
+            }
+
+            .logo-image {
+                width: 56px;
+                height: 56px;
+            }
+
+            .brand-name {
+                font-size: 26px;
+            }
+
+            .rates-header,
+            .rate-row {
+                grid-template-columns: 1.6fr 1fr 1fr;
+                gap: 12px;
+                padding: 16px 12px;
+                font-size: 13px;
+            }
+
+            .currency-flag {
+                width: 32px;
+                height: 21px;
+            }
+
+            .currency-code {
+                font-size: 16px;
+            }
+
+            .value-amount {
+                font-size: 20px;
+            }
+
+            .update-button {
+                padding: 15px 24px;
+                font-size: 15px;
+            }
+        }
+
+        /* Para PWA instalada */
+        @media (display-mode: standalone) {
+            body {
+                padding-top: env(safe-area-inset-top);
+                padding-bottom: env(safe-area-inset-bottom);
+            }
+        }
+    </style>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-image">
+                    <img src="san caye 2.PNG" alt="San Cayetano">
+                </div>
+                <div class="logo-text">
+                    <h1 class="brand-name">San Cayetano</h1>
+                    <div class="brand-subtitle">Asociacion de Cambistas</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Cotizaciones -->
+        <main class="rates-container">
+            <div class="rates-header">
+                <div>MONEDA</div>
+                <div>COMPRA</div>
+                <div>VENTA</div>
+            </div>
+
+            <!-- USD -->
+            <div class="rate-row" data-currency="USD">
+                <div class="currency-column">
+                    <div class="currency-flag">
+                        <img src="usa_flags.png" alt="🇺🇸">
+                    </div>
+                    <div class="currency-info">
+                        <span class="currency-code">USD</span>
+                    </div>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="dolarCompra">--</span>
+                    <span class="value-change" id="dolarCompraChange"></span>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="dolarVenta">--</span>
+                    <span class="value-change" id="dolarVentaChange"></span>
+                </div>
+            </div>
+
+            <!-- BRL -->
+            <div class="rate-row" data-currency="BRL">
+                <div class="currency-column">
+                    <div class="currency-flag">
+                        <img src="br_flags.png" alt="🇧🇷">
+                    </div>
+                    <div class="currency-info">
+                        <span class="currency-code">BRL</span>
+                    </div>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="realCompra">--</span>
+                    <span class="value-change" id="realCompraChange"></span>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="realVenta">--</span>
+                    <span class="value-change" id="realVentaChange"></span>
+                </div>
+            </div>
+
+            <!-- BRL•USD -->
+            <div class="rate-row" data-currency="BRLUSD">
+                <div class="currency-column">
+                    <div class="currency-flag">
+                        <img src="brus_flags.png" alt="🇧🇷🇺🇸">
+                    </div>
+                    <div class="currency-info">
+                        <span class="currency-code">BRL•USD</span>
+                    </div>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="realDolarCompra">--</span>
+                    <span class="value-change" id="realDolarCompraChange"></span>
+                </div>
+                <div class="value-column">
+                    <span class="value-amount" id="realDolarVenta">--</span>
+                    <span class="value-change" id="realDolarVentaChange"></span>
+                </div>
+            </div>
+        </main>
+
+        <!-- Botón Actualizar -->
+        <div class="actions-container">
+            <button class="update-button" id="updateBtn">
+                <i class="fas fa-sync-alt"></i>
+                <span>Actualizar Cotizaciones</span>
+            </button>
+        </div>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <div class="footer-text">
+                <i class="fas fa-clock"></i>
+                <span>Último cambio: <span id="lastChangeTime">--:--</span></span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        // Registrar Service Worker
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                    .then(registration => {
+                        console.log('✅ Service Worker registrado');
+                    })
+                    .catch(error => {
+                        console.log('❌ Error Service Worker:', error);
+                    });
+            });
+        }
+
+        // Botón de instalación PWA
+        let deferredPrompt;
+        const installButton = document.createElement('button');
+
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            showInstallButton();
+        });
+
+        function showInstallButton() {
+            if (document.getElementById('installPWA')) return;
+
+            installButton.id = 'installPWA';
+            installButton.innerHTML = '<i class="fas fa-download"></i> Instalar App';
+            installButton.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: linear-gradient(135deg, #00d9ff, #0088cc);
+                color: white;
+                border: none;
+                padding: 12px 20px;
+                border-radius: 25px;
+                font-weight: 600;
+                cursor: pointer;
+                z-index: 10000;
+                box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+                font-size: 14px;
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                animation: slideIn 0.3s ease;
+            `;
+
+            installButton.onclick = async () => {
+                if (!deferredPrompt) return;
+                deferredPrompt.prompt();
+                const { outcome } = await deferredPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    installButton.style.display = 'none';
+                    console.log('App instalada');
+                }
+                deferredPrompt = null;
+            };
+
+            document.body.appendChild(installButton);
+
+            // Auto-ocultar después de 15 segundos
+            setTimeout(() => {
+                if (installButton.parentNode) {
+                    installButton.style.animation = 'slideOut 0.3s ease';
+                    setTimeout(() => installButton.remove(), 300);
+                }
+            }, 15000);
+        }
+
+        // Animaciones para el botón
+        const installStyles = document.createElement('style');
+        installStyles.textContent = `
+            @keyframes slideIn {
+                from { transform: translateY(100%); opacity: 0; }
+                to { transform: translateY(0); opacity: 1; }
+            }
+            @keyframes slideOut {
+                from { transform: translateY(0); opacity: 1; }
+                to { transform: translateY(100%); opacity: 0; }
+            }
+        `;
+        document.head.appendChild(installStyles);
+    </script>
+
+    <!-- App JavaScript - CORREGIDO -->
+    <script>
+        class CotizacionesApp {
+            constructor() {
+                this.SHEET_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQKrLu_N04BRHANaAtT6reLfQqau33hoPU2yGj7cY_oO-W7Cxcu5_IWV9IWhU6QWxPVbimxfLhOgnah/pub?gid=1790544431&single=true&output=csv";
+                
+                this.valoresPrevios = {
+                    dolarCompra: null,
+                    dolarVenta: null,
+                    realCompra: null,
+                    realVenta: null,
+                    realDolarCompra: null,
+                    realDolarVenta: null
+                };
+
+                this.lastUpdate = null;
+                this.lastChange = null;
+                this.isUpdating = false;
+
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadCotizaciones();
+                this.updateTimeDisplays();
+            }
+
+            setupEventListeners() {
+                document.getElementById('updateBtn').addEventListener('click', () => this.loadCotizaciones());
+            }
+
+            async loadCotizaciones() {
+                if (this.isUpdating) return;
+                
+                this.isUpdating = true;
+                const btn = document.getElementById('updateBtn');
+                btn.classList.add('updating');
+                btn.disabled = true;
+
+                try {
+                    const response = await fetch(`${this.SHEET_URL}&_=${Date.now()}`);
+                    if (!response.ok) throw new Error('Error en la red');
+                    
+                    const csv = await response.text();
+                    const filas = csv.trim().split("\n").slice(1);
+
+                    let updated = false;
+                    
+                    filas.forEach(fila => {
+                        const match = fila.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+                        if (!match || match.length < 3) return;
+
+                        let [moneda, compra, venta] = match;
+                        
+                        moneda = moneda.replace(/"/g, "").trim();
+                        compra = compra.replace(/"/g, "").trim();
+                        venta = venta.replace(/"/g, "").trim();
+
+                        if (compra && venta) {
+                            switch (moneda) {
+                                case "USD":
+                                    updated = this.updateValor("dolarCompra", compra, "dolarCompraChange") || updated;
+                                    updated = this.updateValor("dolarVenta", venta, "dolarVentaChange") || updated;
+                                    break;
+                                case "BRL":
+                                    updated = this.updateValor("realCompra", compra, "realCompraChange") || updated;
+                                    updated = this.updateValor("realVenta", venta, "realVentaChange") || updated;
+                                    break;
+                                case "BRL•USD":
+                                    updated = this.updateValor("realDolarCompra", compra, "realDolarCompraChange") || updated;
+                                    updated = this.updateValor("realDolarVenta", venta, "realDolarVentaChange") || updated;
+                                    break;
+                            }
+                        }
+                    });
+
+                    this.lastUpdate = new Date();
+                    
+                    if (updated) {
+                        this.lastChange = new Date();
+                    }
+
+                    this.updateTimeDisplays();
+
+                } catch (error) {
+                    console.error("Error cargando cotizaciones:", error);
+                } finally {
+                    this.isUpdating = false;
+                    btn.classList.remove('updating');
+                    btn.disabled = false;
+                }
+            }
+
+            updateValor(id, nuevoValor, changeId) {
+                const elemento = document.getElementById(id);
+                const changeElement = document.getElementById(changeId);
+                const valorPrevio = this.valoresPrevios[id];
+                
+                let actualizado = false;
+
+                const valorFormateado = this.formatNumber(nuevoValor);
+                
+                if (valorPrevio !== null) {
+                    const numPrevio = this.parseNumber(valorPrevio);
+                    const numNuevo = this.parseNumber(nuevoValor);
+                    
+                    if (numNuevo !== numPrevio) {
+                        actualizado = true;
+                        const cambio = numNuevo - numPrevio;
+                        const porcentaje = ((cambio / numPrevio) * 100).toFixed(2);
+                        
+                        changeElement.textContent = `${cambio > 0 ? '+' : ''}${porcentaje}%`;
+                        changeElement.className = `value-change ${cambio > 0 ? 'up' : 'down'}`;
+                        
+                        // Quitar indicador después de 3 segundos
+                        setTimeout(() => {
+                            changeElement.className = 'value-change';
+                            changeElement.textContent = '';
+                        }, 3000);
+                    }
+                }
+
+                elemento.textContent = valorFormateado;
+                this.valoresPrevios[id] = nuevoValor;
+                
+                return actualizado;
+            }
+
+            formatNumber(value) {
+                const [integer, decimal] = value.replace(/\./g, '').split(',');
+                const formattedInteger = integer.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+                return decimal ? `${formattedInteger},${decimal}` : formattedInteger;
+            }
+
+            parseNumber(value) {
+                return parseFloat(value.replace(/\./g, '').replace(',', '.'));
+            }
+
+            updateTimeDisplays() {
+                if (this.lastUpdate) {
+                    const now = new Date();
+                    const diffMinutes = Math.floor((now - this.lastUpdate) / (1000 * 60));
+                    
+                    let timeText;
+                    if (diffMinutes === 0) {
+                        timeText = "Actualizado ahora";
+                    } else if (diffMinutes === 1) {
+                        timeText = "Actualizado hace 1 min";
+                    } else {
+                        timeText = `Actualizado hace ${diffMinutes} mins`;
+                    }
+                    
+                    document.getElementById('lastUpdateTime').textContent = timeText;
+                }
+
+                if (this.lastChange) {
+                    const timeStr = this.lastChange.toLocaleTimeString('es-PY', {
+                        hour: '2-digit',
+                        minute: '2-digit'
+                    });
+                    document.getElementById('lastChangeTime').textContent = timeStr;
+                }
+            }
+        }
+
+        // Inicializar la aplicación
+        document.addEventListener('DOMContentLoaded', () => {
+            new CotizacionesApp();
+        });
+    </script>
+</body>
+</html>
